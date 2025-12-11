@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Тестирование №3 — SQL, производительность и индексы</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #f3f4f6;
+            color: #111827;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 40px auto;
+            padding: 24px;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow:
+                0 10px 15px -3px rgba(0, 0, 0, 0.1),
+                0 4px 6px -4px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 28px;
+            text-align: center;
+        }
+
+        .instruction {
+            text-align: center;
+            color: #4b5563;
+            margin-bottom: 24px;
+        }
+
+        .question {
+            margin-bottom: 18px;
+            padding: 14px 16px;
+            border-radius: 10px;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+
+        .question h2 {
+            margin: 0 0 8px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .option {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.15s, transform 0.05s;
+        }
+
+        .option input[type="radio"] {
+            margin-top: 4px;
+        }
+
+        .option span.text {
+            flex: 1;
+        }
+
+        .option:hover {
+            background: #e5e7eb;
+        }
+
+        .question.correct {
+            border-color: #16a34a;
+            background: #ecfdf3;
+        }
+
+        .question.incorrect {
+            border-color: #dc2626;
+            background: #fef2f2;
+        }
+
+        .question.not-answered {
+            border-color: #9ca3af;
+            background: #f9fafb;
+        }
+
+        .right-option {
+            background: #dcfce7;
+        }
+
+        .wrong-option {
+            background: #fee2e2;
+        }
+
+        .buttons {
+            margin-top: 24px;
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        button {
+            border: none;
+            border-radius: 999px;
+            padding: 10px 20px;
+            font-size: 15px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        #check-btn {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        #check-btn:hover {
+            background: #1d4ed8;
+        }
+
+        #reset-btn {
+            background: #e5e7eb;
+            color: #111827;
+        }
+
+        #reset-btn:hover {
+            background: #d1d5db;
+        }
+
+        #result {
+            margin-top: 18px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        #result span.percentage {
+            font-weight: 700;
+        }
+
+        .legend {
+            margin-top: 16px;
+            font-size: 13px;
+            color: #6b7280;
+            text-align: center;
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin: 0 8px;
+        }
+
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 4px;
+            border: 1px solid #d1d5db;
+        }
+
+        .legend-correct {
+            background: #dcfce7;
+        }
+
+        .legend-wrong {
+            background: #fee2e2;
+        }
+
+        .legend-not-answered {
+            background: #f9fafb;
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                margin: 16px;
+                padding: 16px;
+            }
+
+            h1 {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Тестирование №3</h1>
+    <p class="instruction">
+        Инструкция: Внимательно прочитайте вопрос и выберите один правильный вариант ответа.
+    </p>
+
+    <form id="quiz-form">
+        <!-- Вопрос 1 -->
+        <div class="question" data-question="1">
+            <h2>1. В каком порядке должны располагаться ключевые слова в корректном SQL-запросе на выборку?</h2>
+            <label class="option">
+                <input type="radio" name="q1" value="a">
+                <span class="text">а) SELECT -> WHERE -> FROM -> ORDER BY</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q1" value="b">
+                <span class="text">б) FROM -> SELECT -> WHERE -> ORDER BY</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q1" value="c">
+                <span class="text">в) SELECT -> FROM -> WHERE -> ORDER BY</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q1" value="d">
+                <span class="text">г) SELECT -> FROM -> ORDER BY -> WHERE</span>
+            </label>
+        </div>
+
+        <!-- Вопрос 2 -->
+        <div class="question" data-question="2">
+            <h2>2. Что произойдет, если выполнить команду <code>DELETE FROM Employees;</code> без указания условия WHERE?</h2>
+            <label class="option">
+                <input type="radio" name="q2" value="a">
+                <span class="text">а) СУБД выдаст ошибку, так как удаление без условия запрещено.</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q2" value="b">
+                <span class="text">б) Будет удалена только первая строка таблицы.</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q2" value="c">
+                <span class="text">в) Будет удалена сама таблица как объект базы данных (вместе со структурой).</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q2" value="d">
+                <span class="text">г) Будут удалены абсолютно все строки из таблицы, но структура таблицы останется.</span>
+            </label>
+        </div>
+
+        <!-- Вопрос 3 -->
+        <div class="question" data-question="3">
+            <h2>3. В чем заключается основное отличие команды TRUNCATE от команды DELETE без условий?</h2>
+            <label class="option">
+                <input type="radio" name="q3" value="a">
+                <span class="text">а) TRUNCATE работает быстрее, так как не пишет в журнал удаление каждой отдельной строки и сбрасывает счетчик ID.</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q3" value="b">
+                <span class="text">б) TRUNCATE позволяет удалять строки выборочно по условию.</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q3" value="c">
+                <span class="text">в) DELETE работает быстрее на больших объемах данных.</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q3" value="d">
+                <span class="text">г) Нет никакой разницы, это полные синонимы.</span>
+            </label>
+        </div>
+
+        <!-- Вопрос 4 -->
+        <div class="question" data-question="4">
+            <h2>4. Какой агрегатной функции НЕ существует в стандарте SQL?</h2>
+            <label class="option">
+                <input type="radio" name="q4" value="a">
+                <span class="text">а) COUNT()</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q4" value="b">
+                <span class="text">б) TOTAL()</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q4" value="c">
+                <span class="text">в) SUM()</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q4" value="d">
+                <span class="text">г) AVG()</span>
+            </label>
+        </div>
+
+        <!-- Вопрос 5 -->
+        <div class="question" data-question="5">
+            <h2>5. Какую команду SQL следует использовать для просмотра Плана выполнения запроса (чтобы понять, почему он работает медленно)?</h2>
+            <label class="option">
+                <input type="radio" name="q5" value="a">
+                <span class="text">а) SHOW PLAN</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q5" value="b">
+                <span class="text">б) ANALYZE</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q5" value="c">
+                <span class="text">в) EXPLAIN</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q5" value="d">
+                <span class="text">г) OPTIMIZE</span>
+            </label>
+        </div>
+
+        <!-- Вопрос 6 -->
+        <div class="question" data-question="6">
+            <h2>6. Что означает термин «Full Table Scan» в отчете о производительности?</h2>
+            <label class="option">
+                <input type="radio" name="q6" value="a">
+                <span class="text">а) Запрос выполнен успешно и проверил целостность всей таблицы.</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q6" value="b">
+                <span class="text">б) База данных использовала все доступные индексы для поиска.</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q6" value="c">
+                <span class="text">в) База данных была вынуждена прочитать каждую строку в таблице, так как не нашла подходящего индекса (медленная операция).</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q6" value="d">
+                <span class="text">г) Таблица полностью заполнена данными.</span>
+            </label>
+        </div>
+
+        <!-- Вопрос 7 -->
+        <div class="question" data-question="7">
+            <h2>7. Как создание Индекса (B-Tree) влияет на операции изменения данных (INSERT, UPDATE, DELETE)?</h2>
+            <label class="option">
+                <input type="radio" name="q7" value="a">
+                <span class="text">а) Ускоряет их, так как база быстрее находит место для записи.</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q7" value="b">
+                <span class="text">б) Не влияет на скорость, индексы используются только для чтения.</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q7" value="c">
+                <span class="text">в) Замедляет их, так как СУБД нужно обновлять не только таблицу, но и структуру индекса.</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q7" value="d">
+                <span class="text">г) Блокирует таблицу для записи навсегда.</span>
+            </label>
+        </div>
+
+        <!-- Вопрос 8 -->
+        <div class="question" data-question="8">
+            <h2>8. Какой из этих поисковых запросов с оператором LIKE не сможет эффективно использовать обычный индекс (B-Tree)?</h2>
+            <label class="option">
+                <input type="radio" name="q8" value="a">
+                <span class="text">а) LIKE 'Alice%' (начинается на...)</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q8" value="b">
+                <span class="text">б) LIKE 'Al%ce' (середина неизвестна)</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q8" value="c">
+                <span class="text">в) LIKE 'Alice' (точное совпадение)</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q8" value="d">
+                <span class="text">г) LIKE '%Alice' (заканчивается на...)</span>
+            </label>
+        </div>
+
+        <!-- Вопрос 9 -->
+        <div class="question" data-question="9">
+            <h2>9. Почему рекомендуется фильтровать данные с помощью WHERE, а не HAVING, если это возможно?</h2>
+            <label class="option">
+                <input type="radio" name="q9" value="a">
+                <span class="text">а) WHERE фильтрует строки до группировки, экономя ресурсы процессора и памяти.</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q9" value="b">
+                <span class="text">б) HAVING вообще не умеет фильтровать данные, он только для сортировки.</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q9" value="c">
+                <span class="text">в) WHERE поддерживает агрегатные функции, а HAVING — нет.</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q9" value="d">
+                <span class="text">г) Это просто вопрос стиля кода, на производительность не влияет.</span>
+            </label>
+        </div>
+
+        <!-- Вопрос 10 -->
+        <div class="question" data-question="10">
+            <h2>10. В чем заключается проблема производительности, известная как «N+1 запрос»?</h2>
+            <label class="option">
+                <input type="radio" name="q10" value="a">
+                <span class="text">а) Когда таблица имеет слишком много индексов (N+1).</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q10" value="b">
+                <span class="text">б) Когда приложение делает 1 запрос для получения списка объектов, а затем в цикле делает еще N запросов для получения данных каждого объекта.</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q10" value="c">
+                <span class="text">в) Когда запрос содержит N+1 вложенный подзапрос.</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q10" value="d">
+                <span class="text">г) Когда база данных расположена на N+1 серверах.</span>
+            </label>
+        </div>
+
+        <!-- Вопрос 11 -->
+        <div class="question" data-question="11">
+            <h2>11. Какой тип соединения (JOIN) следует использовать, если нужно получить только те строки, для которых есть совпадения в обеих таблицах?</h2>
+            <label class="option">
+                <input type="radio" name="q11" value="a">
+                <span class="text">а) LEFT JOIN</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q11" value="b">
+                <span class="text">б) FULL OUTER JOIN</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q11" value="c">
+                <span class="text">в) INNER JOIN</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q11" value="d">
+                <span class="text">г) CROSS JOIN</span>
+            </label>
+        </div>
+
+        <!-- Вопрос 12 -->
+        <div class="question" data-question="12">
+            <h2>12. Почему использование SELECT * (выбрать всё) в реальных высоконагруженных приложениях считается плохой практикой?</h2>
+            <label class="option">
+                <input type="radio" name="q12" value="a">
+                <span class="text">а) Это автоматически удаляет данные после чтения.</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q12" value="b">
+                <span class="text">б) Это перегружает сеть передачей лишних колонок и мешает использованию оптимизации "Index Only Scan".</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q12" value="c">
+                <span class="text">в) Это всегда вызывает ошибку в новых версиях SQL.</span>
+            </label>
+            <label class="option">
+                <input type="radio" name="q12" value="d">
+                <span class="text">г) Это сортирует данные в случайном порядке.</span>
+            </label>
+        </div>
+
+        <div class="buttons">
+            <button type="button" id="check-btn">Проверить ответы</button>
+            <button type="reset" id="reset-btn">Сбросить тест</button>
+        </div>
+    </form>
+
+    <div id="result"></div>
+
+    <div class="legend">
+        <span class="legend-item">
+            <span class="legend-color legend-correct"></span> правильный вариант
+        </span>
+        <span class="legend-item">
+            <span class="legend-color legend-wrong"></span> выбран неверный
+        </span>
+        <span class="legend-item">
+            <span class="legend-color legend-not-answered"></span> вопрос без ответа
+        </span>
+    </div>
+</div>
+
+<script>
+    // Таблица правильных ответов для Тестирования №3
+    // 1–12: в, г, а, б, в, в, в, г, а, б, в, б
+    const correctAnswers = {
+        q1: "c",
+        q2: "d",
+        q3: "a",
+        q4: "b",
+        q5: "c",
+        q6: "c",
+        q7: "c",
+        q8: "d",
+        q9: "a",
+        q10: "b",
+        q11: "c",
+        q12: "b"
+    };
+
+    const form = document.getElementById("quiz-form");
+    const resultBlock = document.getElementById("result");
+    const checkBtn = document.getElementById("check-btn");
+
+    function clearVisualState() {
+        document.querySelectorAll(".question").forEach(q => {
+            q.classList.remove("correct", "incorrect", "not-answered");
+        });
+        document.querySelectorAll(".option").forEach(opt => {
+            opt.classList.remove("right-option", "wrong-option");
+        });
+    }
+
+    checkBtn.addEventListener("click", () => {
+        clearVisualState();
+
+        let score = 0;
+        const total = Object.keys(correctAnswers).length;
+
+        for (let i = 1; i <= total; i++) {
+            const name = "q" + i;
+            const correct = correctAnswers[name];
+
+            const questionEl = document.querySelector('.question[data-question="' + i + '"]');
+            const chosen = form.querySelector('input[name="' + name + '"]:checked');
+
+            const correctInput = form.querySelector('input[name="' + name + '"][value="' + correct + '"]');
+            const correctLabel = correctInput ? correctInput.closest(".option") : null;
+
+            if (!chosen) {
+                questionEl.classList.add("not-answered");
+            } else {
+                const chosenLabel = chosen.closest(".option");
+
+                if (chosen.value === correct) {
+                    score++;
+                    questionEl.classList.add("correct");
+                } else {
+                    questionEl.classList.add("incorrect");
+                    if (chosenLabel) {
+                        chosenLabel.classList.add("wrong-option");
+                    }
+                }
+            }
+
+            if (correctLabel) {
+                correctLabel.classList.add("right-option");
+            }
+        }
+
+        const percent = Math.round((score / total) * 100);
+        let message = "";
+
+        if (percent === 100) {
+            message = "Отличный результат! Все ответы верны.";
+        } else if (percent >= 80) {
+            message = "Очень хорошо! Есть небольшие неточности.";
+        } else if (percent >= 50) {
+            message = "Неплохо, но стоит повторить теорию по SQL и оптимизации запросов.";
+        } else {
+            message = "Рекомендуется внимательно пересмотреть материалы по теме и попробовать ещё раз.";
+        }
+
+        resultBlock.innerHTML =
+            `Вы набрали <strong>${score}</strong> из <strong>${total}</strong> ` +
+            `(<span class="percentage">${percent}%</span>).<br>${message}`;
+    });
+
+    form.addEventListener("reset", () => {
+        setTimeout(() => {
+            clearVisualState();
+            resultBlock.textContent = "";
+        }, 0);
+    });
+</script>
+</body>
+</html>
